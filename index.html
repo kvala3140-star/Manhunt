@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Manhunt Radio</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#111214"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1c1c1e;--mute:#6b6b70;--line:#e2dfd8;--hunt:#d63a2f;--run:#1f8a5b;--acc:#2b59ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111214;--card:#1b1c1f;--ink:#f2f2f3;--mute:#9a9aa2;--line:#2c2d31;--hunt:#ff6a5e;--run:#4cd496;--acc:#7c9bff}}
+:root[data-theme="dark"]{--bg:#111214;--card:#1b1c1f;--ink:#f2f2f3;--mute:#9a9aa2;--line:#2c2d31;--hunt:#ff6a5e;--run:#4cd496;--acc:#7c9bff}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(circle at 10% 0%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 45%),radial-gradient(circle at 100% 100%,color-mix(in srgb,var(--hunt) 18%,transparent),transparent 45%),var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}
+.badge{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;color:#fff}
+.Hunter{background:var(--hunt)}.Runner{background:var(--run)}
+nav{display:flex;border-bottom:1px solid var(--line)}
+nav button{flex:1;padding:10px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font:600 15px inherit;font-family:inherit}
+nav button.on{color:var(--ink);border-color:var(--acc)}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.pane{display:none;flex:1;min-height:0;flex-direction:column}.pane.on{display:flex}
+#log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;max-width:88%;align-self:flex-start;overflow-wrap:anywhere}
+.m.me{align-self:flex-end;border-color:var(--acc)}
+.m.sys{align-self:center;background:none;border:0;color:var(--mute);font-size:13px}
+.m b{font-size:13px}.m time{color:var(--mute);font-size:11px;margin-left:6px}
+.bar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.bar input{flex:1;min-width:0}
+button.p{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:600 15px inherit;font-family:inherit}
+button.g{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font:600 15px inherit;font-family:inherit}
+#radarWrap{padding:12px;overflow-y:auto}
+canvas{width:100%;aspect-ratio:1;background:var(--card);border:1px solid var(--line);border-radius:14px;display:block}
+.row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.row .n{flex:1;min-width:0}.row small{color:var(--mute);display:block}
+.arrow{display:inline-block;font-size:20px;transition:transform .3s}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.tools label{font-size:14px;color:var(--mute)}
+#join{padding:24px 18px;display:flex;flex-direction:column;gap:12px}
+#msg{color:var(--mute);font-size:13px;min-height:18px}
+@keyframes pop{from{transform:translateY(10px) scale(.92);opacity:0}to{transform:none;opacity:1}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 60%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@keyframes grad{to{background-position:300% 0}}
+@keyframes up{to{transform:translateY(-140px) rotate(20deg);opacity:0}}
+h1{background:linear-gradient(90deg,var(--hunt),var(--acc),var(--run),var(--hunt));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:grad 6s linear infinite}
+.m,.row{animation:pop .25s ease-out}
+.m.alert{align-self:stretch;max-width:100%;text-align:center;font-weight:800;font-size:18px;background:var(--hunt);color:#fff;border:0;animation:pop .3s,shake .5s .3s}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 0}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;font:600 14px system-ui;transition:transform .1s}
+.chips button:active,button.p:active,button.g:active{transform:scale(.92)}
+#ping{animation:pulse 2s infinite}
+.score{display:flex;gap:8px;padding:8px 14px}
+.score span{text-align:center;padding:6px;border-radius:10px;color:#fff;font-weight:800;font-size:14px;transition:flex .5s;white-space:nowrap}
+.badge.Lobby{background:var(--mute)}
+#lobby{margin:10px 12px 0;padding:10px 12px;background:var(--card);border:1px solid var(--acc);border-radius:12px;animation:pop .3s;display:flex;flex-direction:column;gap:8px;font-weight:600}
+.reveal{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;font:900 36px system-ui;animation:pop .4s}
+.reveal.Hunter{background:var(--hunt)}.reveal.Runner{background:var(--run)}
+.float{position:fixed;font-size:30px;pointer-events:none;z-index:9;animation:up 1.3s ease-out forwards}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="join">
+  <h1 style="font-size:36px">🕵️ Manhunt Radio</h1>
+  <p style="color:var(--mute);margin:0">Teams are picked at random when the host starts the game.</p>
+  <input id="name" placeholder="Your name" maxlength="20"><input id="code" placeholder="Game code (e.g. KQXT)" maxlength="5" style="text-transform:uppercase;letter-spacing:3px;font-weight:700">
+  <select id="team" class="hide"><option>Runner</option><option>Hunter</option></select>
+  <button class="p" id="go">Join game</button><button class="g" id="mk">✨ Create new game</button><p style="color:var(--mute);font-size:13px;margin:0">Runners auto-ping their location every 3, 4 or 5 minutes. Hunters see every ping on the radar.</p>
+  <div id="jmsg" style="color:var(--mute);font-size:13px"></div>
+ </div>
+ <div id="game" class="hide" style="display:flex;flex-direction:column;flex:1;min-height:0">
+  <header><h1>Manhunt Radio</h1><span><span id="who"></span> <span class="badge" id="tb"></span></span></header>
+  <div id="gt" style="text-align:center;font-weight:800;padding:6px 14px 0"></div><div id="zn" style="text-align:center;font-weight:700;font-size:14px;padding:2px 14px 0"></div><div class="score"><span class="Hunter" id="sh"></span><span class="Runner" id="sr"></span></div><nav><button id="t1" class="on">💬 Chat</button><button id="t2">📡 Radar</button></nav>
+  <main>
+   <section class="pane on" id="p1">
+    <div id="lobby" class="hide"><div id="lt"></div><div id="lh" class="hide">Hunters <input id="hn" type="number" min="1" value="1" style="width:60px"> Head start (s) <input id="hs" type="number" value="60" style="width:70px"> Minutes <input id="mn" type="number" value="45" style="width:60px"> Radius (m) <input id="rd" type="number" value="500" style="width:70px"> <label><input type="checkbox" id="sk" style="padding:0"> shrink 10%/10min</label> <button class="p" id="start">🎲 Randomize & start</button></div></div><div id="log"></div>
+    <button class="g" id="ch" style="margin:8px 12px 0;align-self:flex-start;padding:4px 12px">📢 All</button><div class="chips" id="chips"></div><div class="bar"><input id="txt" placeholder="Message the crew…" maxlength="300"><button class="p" id="send">Send</button></div>
+   </section>
+   <section class="pane" id="p2">
+    <div id="radarWrap">
+     <canvas id="cv" width="600" height="600"></canvas>
+     <div class="tools">
+      <button class="p" id="ping">📍 Ping my location</button><button class="g" id="caught">🚨 I got caught!</button>
+      <label><input type="checkbox" id="auto" style="padding:0"> Auto-ping every 2 min</label>
+     </div>
+     <div id="cards" class="tools" style="margin-top:0"></div><div id="tagl" class="tools" style="margin-top:0"></div><div id="next" style="font-weight:700;margin-bottom:6px"></div><div id="msg"></div>
+     <div id="list"></div>
+    </div>
+   </section>
+  </main>
+ </div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// Paste YOUR Firebase web config here (Firebase console > Project settings > Your apps)
+const FIREBASE_CONFIG={apiKey:"AIzaSyBJ5ffllpI4mmZZDqP9Y-yoVX-imOInZR4",authDomain:"manhuntgoatifi.firebaseapp.com",projectId:"manhuntgoatifi",storageBucket:"manhuntgoatifi.firebasestorage.app",messagingSenderId:"657675602834",appId:"1:657675602834:web:22f28cf5923d3574f68f4b"};
+const $=id=>document.getElementById(id);
+let me=null,players={},msgs=[],db=null,autoTimer=null,real=null,G="",nextAt=0,pingTimer=null;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const ago=t=>{const s=Math.max(0,Math.round((Date.now()-t)/1000));return s<60?s+"s ago":s<3600?Math.round(s/60)+" min ago":Math.round(s/3600)+" h ago"};
+const fmtD=m=>m<1000?Math.round(m)+" m":(m/1000).toFixed(2)+" km";
+function dist(a,b,c,d){const R=6371000,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);const h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function bear(a,b,c,d){const r=x=>x*Math.PI/180,y=Math.sin(r(d-b))*Math.cos(r(c)),x=Math.cos(r(a))*Math.sin(r(c))-Math.sin(r(a))*Math.cos(r(c))*Math.cos(r(d-b));return(Math.atan2(y,x)*180/Math.PI+360)%360}
+
+function tab(n){["1","2"].forEach(i=>{$("t"+i).classList.toggle("on",i==n);$("p"+i).classList.toggle("on",i==n)});if(n==2)draw()}
+$("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);
+
+async function start(){
+  $("name").value=store.get("mh_name")||"";$("code").value=store.get("mh_code")||"";$("team").value=store.get("mh_team")||"Runner";
+  let id=null;
+  me={id:id||store.get("mh_id")||("p"+Math.random().toString(36).slice(2,10))};
+  store.set("mh_id",me.id);
+  try{firebase.initializeApp(FIREBASE_CONFIG);real=firebase.firestore()}catch(e){real=null}db=real&&{collection:n=>real.collection("games/"+G+"/"+n)};
+  if(!db)$("jmsg").textContent="Database not set up yet. The host needs to paste their Firebase config into index.html (see README).";
+}
+start();
+
+async function enter(create){
+  const n=$("name").value.trim();if(!n)return $("name").focus();
+  if(!real)return;
+  let code=$("code").value.trim().toUpperCase();
+  let live=false;
+  try{
+    if(create){code=Array.from({length:4},()=>"ABCDEFGHJKMNPQRSTUVWXYZ"[Math.floor(Math.random()*23)]).join("");await real.doc("games/"+code).set({created:Date.now(),host:me.id,state:"lobby"})}
+    else{if(code.length<3)return $("jmsg").textContent="Enter a game code, or create a new game.";const s=await real.doc("games/"+code).get();if(!s.exists)return $("jmsg").textContent="No game with that code. Check it and try again.";live=(s.data()||{}).state==="live"}
+  }catch(e){return $("jmsg").textContent="Couldn’t reach the game. You may need edit access."}
+  G=code;store.set("mh_code",code);$("code").value=code;
+  real.doc("games/"+G).onSnapshot(s=>{gs=s.data()||{};renderLobby()},()=>{});
+  me.name=n;me.team=live?"Runner":"Lobby";store.set("mh_name",n);store.set("mh_team",me.team);
+  $("join").classList.add("hide");$("game").classList.remove("hide");
+  $("who").textContent=n+" · 🔑 "+G;try{navigator.wakeLock&&navigator.wakeLock.request("screen")}catch(e){}const tb=$("tb");tb.textContent=me.team;tb.className="badge "+me.team;
+  const timeout=setTimeout(()=>sys("Still connecting…"),10000);
+  db.collection("msgs").orderBy("t","desc").limit(100).onSnapshot(s=>{clearTimeout(timeout);msgs=s.docs.map(d=>d.data()).reverse();renderLog()},e=>sys("Chat error: "+(e.message||e.code)));
+  db.collection("players").onSnapshot(s=>{players={};s.docs.forEach(d=>{players[d.id]=d.data()});syncMe();renderLobby();renderList();draw()},()=>{});
+  savePlayer();post("joined as a "+me.team+" 🎉",true);beep(660);schedule(true);
+  setInterval(()=>{renderList();draw()},15000);
+};
+
+function sys(t){const l=$("log"),d=document.createElement("div");d.className="m sys";d.textContent=t;l.appendChild(d)}
+async function post(text,isSys,extra){
+  try{await db.collection("msgs").add(Object.assign({uid:me.id,name:me.name,team:me.team,text,sys:!!isSys,t:Date.now()},extra||{}))}
+  catch(e){$("msg").textContent="Couldn’t send. You may need edit access to this game.";}
+}
+function renderLog(){
+  const l=$("log"),stick=l.scrollTop+l.clientHeight>=l.scrollHeight-60;l.textContent="";
+  msgs.filter(m=>!m.ch||m.ch==="all"||m.ch===me.team).forEach(m=>{
+    const d=document.createElement("div");
+    if(m.alert){d.className="m alert";d.textContent=m.text}else if(m.sys){d.className="m sys";d.textContent=m.name+" "+m.text}
+    else{d.className="m"+(m.uid===me.id?" me":"");
+      const b=document.createElement("b");b.textContent=m.name+(m.ch&&m.ch!=="all"?" 🔒":"");b.style.color=m.team==="Hunter"?"var(--hunt)":"var(--run)";
+      const t=document.createElement("time");t.textContent=new Date(m.t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+      const p=document.createElement("div");p.textContent=m.text;d.append(b,t,p)}
+    l.appendChild(d)});
+  if(stick)l.scrollTop=l.scrollHeight;
+  if(lastT!==null)msgs.filter(m=>m.t>lastT&&m.uid!==me.id).forEach(m=>{beep(m.alert?220:m.sys?520:760);try{navigator.vibrate&&navigator.vibrate(m.alert?[200,80,200]:60)}catch(e){}if(m.alert)boom("🚨");if(m.fx==="siren")siren()});
+  if(msgs.length)lastT=msgs[msgs.length-1].t;else if(lastT===null)lastT=0;
+}
+let lastT=null,over=0,ac=null;
+function beep(f){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.25);o.start();o.stop(ac.currentTime+.25)}catch(e){}}
+function boom(e){for(let i=0;i<7;i++){const s=document.createElement("div");s.className="float";s.textContent=e;s.style.left=(10+Math.random()*80)+"vw";s.style.bottom=(8+Math.random()*25)+"vh";s.style.animationDelay=i*.08+"s";document.body.appendChild(s);setTimeout(()=>s.remove(),1700)}}
+function savePlayer(extra){db.collection("players").doc(me.id).set(Object.assign({},players[me.id]||{},{name:me.name,team:me.team},extra||{})).catch(()=>{})}
+function score(){let h=0,r=0;Object.values(players).forEach(p=>{p&&p.team==="Hunter"?h++:p&&p.team==="Runner"?r++:0});$("sh").textContent="🔴 Hunters "+h;$("sr").textContent="🟢 Runners "+r;$("sh").style.flex=h||.3;$("sr").style.flex=r||.3;if(r===0&&h>1&&!over){over=1;boom("🏆");beep(880)}if(r>0)over=0}
+["👀 Spotted!","🏃 Running!","🆘 Help!","🔥 Close!","🌳 Hiding","😂 Ha!"].forEach(t=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{post(t);boom(t.split(" ")[0]);beep(700)};$("chips").appendChild(b)});
+$("caught").onclick=()=>{if(me.team==="Hunter")return;me.team="Hunter";store.set("mh_team","Hunter");$("tb").textContent="Hunter";$("tb").className="badge Hunter";savePlayer();post("🚨 "+me.name+" was CAUGHT and joins the hunters!",true,{alert:true});boom("🚨");schedule()};
+$("go").onclick=()=>enter(false);$("mk").onclick=()=>enter(true);
+function schedule(first){
+  clearTimeout(pingTimer);nextAt=0;const run=me.team==="Runner";renderCards();watch();
+  $("auto").parentElement.classList.toggle("hide",run);
+  if(!run){$("next").textContent=me.team==="Lobby"?"🎲 Waiting for the host to start…":"🔴 Hunters ping whenever they like.";return}
+  if(first)ping(true);
+  const mins=[3,4,5][Math.floor(Math.random()*3)];nextAt=Date.now()+mins*60000;
+  pingTimer=setTimeout(()=>{ping(true);schedule()},mins*60000);
+}
+setInterval(()=>{const e=$("next");if(!e||!me||me.team!=="Runner"||!nextAt)return;const s=Math.max(0,Math.round((nextAt-Date.now())/1000));e.textContent="⏱ Runner ping in "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+" (every 3–5 min)"},1000);
+let gs=null;
+function reveal(t){const o=document.createElement("div");o.className="reveal "+t;o.textContent=t==="Hunter"?"🔴 YOU ARE A HUNTER":"🟢 YOU ARE A RUNNER";o.onclick=()=>o.remove();document.body.appendChild(o);setTimeout(()=>o.remove(),4000);beep(t==="Hunter"?330:880);try{navigator.vibrate&&navigator.vibrate([150,60,150])}catch(e){}}
+function syncMe(){const p=players[me.id];if(!p||p.team===me.team)return;const was=me.team;me.team=p.team;$("tb").textContent=me.team;$("tb").className="badge "+me.team;if(was==="Lobby"&&(me.team==="Runner"||me.team==="Hunter"))reveal(me.team);if(was==="Runner"&&me.team==="Hunter")overlay("🏷 YOU WERE TAGGED\nYou’re a hunter now","Hunter");schedule(true)}
+function renderLobby(){const b=$("lobby");if(!b||!me||!gs)return;if(gs.state!=="lobby"){b.classList.add("hide");return}b.classList.remove("hide");const n=Object.keys(players).length,host=gs.host===me.id;$("lt").textContent="🎲 Waiting room · "+n+" player"+(n==1?"":"s")+" · code "+G+(host?"":" · waiting for the host to start");$("lh").classList.toggle("hide",!host);if(!$("hn").dataset.u)$("hn").value=Math.max(1,Math.round(n/4))}
+$("hn").oninput=()=>{$("hn").dataset.u=1};
+$("start").onclick=async()=>{const ids=Object.keys(players);if(ids.length<2){$("lt").textContent="Need at least 2 players to start.";return}
+  const k=Math.max(1,Math.min(ids.length-1,parseInt($("hn").value)||1));
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+  const hs=ids.slice(0,k);
+  try{await Promise.all(ids.map(id=>db.collection("players").doc(id).set(Object.assign({},players[id],{team:hs.includes(id)?"Hunter":"Runner",strikes:0,out:false}))));
+    const zp=await new Promise(r=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>r(p.coords),()=>r(null),{enableHighAccuracy:true,timeout:10000}):r(null));
+    await real.doc("games/"+G).set(Object.assign({},gs,{state:"live",startedAt:Date.now(),head:parseInt($("hs").value)||0,endsAt:Date.now()+(parseInt($("mn").value)||45)*60000,shrink:$("sk").checked},zp?{zone:{lat:zp.latitude,lng:zp.longitude,r:parseInt($("rd").value)||500}}:{}));
+    if(!zp)post("⚠️ No play zone: host location was unavailable.",true);
+    post("🎲 Teams picked! Hunters: "+hs.map(i=>players[i].name).join(", ")+". Runners, go!",true,{alert:true})}
+  catch(e){$("lt").textContent="Couldn’t start. Try again."}};
+let ghost=false,decoy=false,scan=0,used={},lastWarn=0,rel=0,endShown=0,ch="all";
+function fuzz(o){const a=(o.t%360)*Math.PI/180,r=(o.t%41)+5;return Object.assign({},o,{lat:o.lat+Math.cos(a)*r/111320,lng:o.lng+Math.sin(a)*r/(111320*Math.cos(o.lat*Math.PI/180)),fz:1})}
+function overlay(t,c){const o=document.createElement("div");o.className="reveal "+c;o.style.whiteSpace="pre-line";o.textContent=t;o.onclick=()=>o.remove();document.body.appendChild(o);setTimeout(()=>o.remove(),5000);beep(520);try{navigator.vibrate&&navigator.vibrate([200,80,200])}catch(e){}}
+function siren(){[600,800,600,800,600,800].forEach((f,i)=>setTimeout(()=>beep(f),i*220))}
+const CARDS={Runner:[["ghost","👻 Ghost"],["cloak","🫥 Cloak 5m"],["decoy","🎭 Decoy"]],Hunter:[["scan","📡 Scan 10s"]]};
+function renderCards(){const c=$("cards");if(!c||!me)return;c.textContent="";(CARDS[me.team]||[]).forEach(([k,l])=>{const b=document.createElement("button");b.className="g";b.textContent=l;b.disabled=!!used[k];b.onclick=()=>{used[k]=1;if(k==="ghost")ghost=true;if(k==="decoy")decoy=true;if(k==="cloak")savePlayer({cloak:Date.now()+300000});if(k==="scan"){scan=Date.now()+10000;boom("📡")}beep(500);renderCards()};c.appendChild(b)})}
+$("ch").onclick=()=>{ch=ch==="all"?"team":"all";$("ch").textContent=ch==="all"?"📢 All":"🔒 My team only"};
+{const b=document.createElement("button");b.textContent="🚨 Siren";b.onclick=()=>{post("🚨 SIREN!",true,{alert:true,fx:"siren"});siren()};$("chips").appendChild(b)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&me&&me.name)try{navigator.wakeLock&&navigator.wakeLock.request("screen")}catch(e){}});
+function tick(){const e=$("gt");if(!e||!me||!gs)return;const n=Date.now(),f=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+  if(gs.state==="over"){e.textContent="🏁 Game over";return}
+  if(gs.state!=="live"||!gs.endsAt){e.textContent="";return}
+  const hl=gs.startedAt+(gs.head||0)*1000-n,el=gs.endsAt-n;
+  e.textContent=hl>0?(me.team==="Hunter"?"🙈 Blindfolded: hunters released in "+f(hl/1000):"🏃 Hide! Hunters released in "+f(hl/1000)):"⏳ Time left "+f(el/1000);
+  if(hl<=0&&!rel&&me.team==="Hunter"){rel=1;boom("🔴");beep(660)}
+  if(el<=0&&!endShown){endShown=1;const rn=Object.values(players).some(p=>p.team==="Runner");overlay(rn?"🏆 TIME’S UP\nRunners win!":"🏆 ALL CAUGHT\nHunters win!",rn?"Runner":"Hunter");if(gs.host===me.id)real.doc("games/"+G).set(Object.assign({},gs,{state:"over"})).catch(()=>{})}}
+let pos=null,watchId=null,outSince=0,lastStrike=0;
+function zr(){const z=gs&&gs.zone;return z?z.r*(gs.shrink?Math.pow(.9,Math.floor((Date.now()-gs.startedAt)/600000)):1):0}
+function watch(){if(!navigator.geolocation||me.team==="Lobby"||watchId!=null)return;watchId=navigator.geolocation.watchPosition(p=>{pos={lat:p.coords.latitude,lng:p.coords.longitude}},()=>{},{enableHighAccuracy:true})}
+function zoneTick(){const e=$("zn");if(!e)return;if(!me||!gs||!gs.zone||gs.state!=="live"||me.team==="Lobby"){e.textContent="";return}
+  const n=Date.now(),z=gs.zone,r=zr(),st=(players[me.id]||{}).strikes||0,pen="❌".repeat(st)+"⬜".repeat(Math.max(0,3-st));
+  if(!pos){e.textContent="🛰 Finding your location…";return}
+  const d=dist(z.lat,z.lng,pos.lat,pos.lng);
+  if(d<=r){outSince=0;lastStrike=0;e.style.color="var(--run)";e.textContent="🟢 In zone · "+Math.round(r-d)+" m to the edge"+(me.team==="Runner"?" · "+pen:"");return}
+  e.style.color="var(--hunt)";
+  if(me.team!=="Runner"){e.textContent="⚠️ Outside the zone by "+Math.round(d-r)+" m";return}
+  if(!outSince){outSince=n;beep(300);try{navigator.vibrate&&navigator.vibrate([300,100,300])}catch(x){}}
+  if(n-outSince<20000){e.textContent="⚠️ OUT OF BOUNDS! Get back in "+Math.ceil((outSince+20000-n)/1000)+"s · "+pen;return}
+  if(n-lastStrike>=60000){lastStrike=n;const k=st+1;savePlayer({strikes:k});beep(200);boom("⛔");
+    if(k>=3){me.team="Hunter";$("tb").textContent="Hunter";$("tb").className="badge Hunter";savePlayer({strikes:3,out:true});post("🚫 "+me.name+" is OUT: 3 zone penalties!",true,{alert:true});overlay("🚫 YOU’RE OUT\n3 zone penalties","Hunter");schedule();return}
+    post("got zone penalty "+k+"/3 ⛔",true)}
+  e.textContent="⛔ Penalty! Still out by "+Math.round(d-r)+" m · next in "+Math.max(0,Math.ceil((lastStrike+60000-n)/1000))+"s · "+pen}
+setInterval(zoneTick,1000);
+setInterval(tick,1000);
+(function loop(){if(me&&$("p2").classList.contains("on"))draw();requestAnimationFrame(loop)})();
+function send(){const v=$("txt").value.trim();if(!v)return;$("txt").value="";post(v,false,{ch:ch==="all"?"all":me.team})}
+$("send").onclick=send;$("txt").onkeydown=e=>{if(e.key==="Enter")send()};
+
+function ping(forced){if(forced&&ghost){ghost=false;$("msg").textContent="👻 Ghost used: scheduled ping skipped.";return}
+  const out=$("msg");
+  if(!navigator.geolocation){out.textContent="This browser can’t share location here.";return}
+  out.textContent="Getting your location…";
+  navigator.geolocation.getCurrentPosition(async p=>{
+    const c=p.coords;
+    const pr=players[me.id],tr=pr&&typeof pr.lat==="number"?(pr.trail||[]).concat({lat:pr.lat,lng:pr.lng,t:pr.t}).slice(-3):[];let la=c.latitude,ln=c.longitude;if(decoy){la+=.0027;ln+=.0027;decoy=false}
+    try{await db.collection("players").doc(me.id).set({name:me.name,team:me.team,lat:la,lng:ln,acc:Math.round(c.accuracy||0),t:Date.now(),trail:tr,cloak:(pr&&pr.cloak)||0,strikes:(pr&&pr.strikes)||0});
+      out.textContent="Ping sent ("+ago(Date.now())+", ±"+Math.round(c.accuracy||0)+" m).";
+      post(forced?"sent a scheduled ping 📡":"pinged their location 📍",true);boom("📍");beep(900)}
+    catch(e){out.textContent="Couldn’t save your ping. You may need edit access."}
+  },e=>{out.textContent=e.code===1?"Location is blocked. Allow it in your browser or app settings and try again.":"Couldn’t get a location fix. Try again outside."},{enableHighAccuracy:true,timeout:15000,maximumAge:5000});
+}
+$("ping").onclick=()=>ping();
+$("auto").onchange=e=>{clearInterval(autoTimer);if(e.target.checked){ping();autoTimer=setInterval(()=>{navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>{db.collection("players").doc(me.id).set({name:me.name,team:me.team,lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy||0),t:Date.now()}).catch(()=>{})},()=>{},{enableHighAccuracy:true,timeout:15000})},120000)}};
+
+function others(){const m=players[me.id],now=Date.now();let list=Object.entries(players).filter(([k,v])=>k!==me.id&&v&&typeof v.lat==="number").map(([k,v])=>Object.assign({id:k},v));
+  if(me.team==="Hunter"){if(gs&&gs.startedAt&&now<gs.startedAt+(gs.head||0)*1000)list=[];list=list.filter(o=>o.team!=="Runner"||!(o.cloak>now)).map(o=>o.team==="Runner"&&scan<now?fuzz(o):o)}
+  else if(me.team==="Runner"&&m&&typeof m.lat==="number")list=list.filter(o=>o.team!=="Hunter"||dist(m.lat,m.lng,o.lat,o.lng)<150);
+  return{m,list}}
+function renderList(){
+  const L=$("list");if(!L||!me)return;score();L.textContent="";const{m,list}=others();
+  const T=$("tagl");T.textContent="";
+  if(me.team==="Hunter"&&m&&typeof m.lat==="number")Object.entries(players).filter(([k,v])=>v.team==="Runner"&&typeof v.lat==="number"&&dist(m.lat,m.lng,v.lat,v.lng)<30).forEach(([k,v])=>{const b=document.createElement("button");b.className="p";b.textContent="🏷 Tag "+v.name;b.onclick=()=>{db.collection("players").doc(k).set(Object.assign({},v,{team:"Hunter"})).catch(()=>{});post("🏷 "+me.name+" tagged "+v.name+"!",true,{alert:true});boom("🏷")};T.appendChild(b)});
+  if(me.team==="Runner"&&m&&typeof m.lat==="number"&&Object.values(players).some(v=>v.team==="Hunter"&&typeof v.lat==="number"&&dist(m.lat,m.lng,v.lat,v.lng)<100)&&Date.now()-lastWarn>30000){lastWarn=Date.now();beep(250);try{navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}boom("🚨");$("msg").textContent="🚨 A hunter is within 100 m!"}
+  if(!m){const d=document.createElement("small");d.style.color="var(--mute)";d.textContent="Ping your location to see how far everyone is.";L.appendChild(d)}
+  list.sort((a,b)=>b.t-a.t).forEach(o=>{
+    const r=document.createElement("div");r.className="row";
+    const n=document.createElement("div");n.className="n";
+    const nm=document.createElement("b");nm.textContent=o.name;const bd=document.createElement("span");bd.className="badge "+o.team;bd.textContent=o.team;bd.style.marginLeft="6px";
+    const sm=document.createElement("small");
+    r.append(n);n.append(nm,bd,sm);
+    if(m){const d=dist(m.lat,m.lng,o.lat,o.lng),b=bear(m.lat,m.lng,o.lat,o.lng);
+      sm.textContent=fmtD(d)+" away · pinged "+ago(o.t);
+      const a=document.createElement("span");a.className="arrow";a.textContent="↑";a.style.transform="rotate("+Math.round(b)+"deg)";r.appendChild(a)}
+    else sm.textContent="pinged "+ago(o.t);
+    L.appendChild(r)});
+}
+function draw(){
+  const cv=$("cv");if(!cv||!me||!cv.offsetParent)return;const x=cv.getContext("2d"),W=cv.width,cs=getComputedStyle(document.documentElement);
+  const col=n=>cs.getPropertyValue(n).trim(),{m,list}=others();
+  x.clearRect(0,0,W,W);x.strokeStyle=col("--line");x.fillStyle=col("--mute");x.lineWidth=2;x.font="22px system-ui";
+  const c=W/2;
+  if(!m){x.textAlign="center";x.fillText("Ping your location to start the radar",c,c);return}
+  let max=50;list.forEach(o=>{max=Math.max(max,dist(m.lat,m.lng,o.lat,o.lng))});if(gs&&gs.zone)max=Math.max(max,dist(m.lat,m.lng,gs.zone.lat,gs.zone.lng)+zr());max*=1.15;
+  if(gs&&gs.zone){const dz=dist(m.lat,m.lng,gs.zone.lat,gs.zone.lng),bz=bear(m.lat,m.lng,gs.zone.lat,gs.zone.lng)*Math.PI/180,k=c*.9/max;x.save();x.setLineDash([10,8]);x.strokeStyle=col("--hunt");x.lineWidth=3;x.beginPath();x.arc(c+Math.sin(bz)*dz*k,c-Math.cos(bz)*dz*k,zr()*k,0,7);x.stroke();x.restore()}
+  [1,.66,.33].forEach(f=>{x.beginPath();x.arc(c,c,c*.9*f,0,7);x.stroke();x.textAlign="left";x.fillText(fmtD(max*f),c+6,c-c*.9*f+22)});
+  if(x.createConicGradient){const a=performance.now()/2500%1*Math.PI*2,g=x.createConicGradient(a-1.2,c,c);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.19,col("--run")+"66");g.addColorStop(.191,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.beginPath();x.arc(c,c,c*.9,0,7);x.fill()}
+  x.strokeStyle=col("--line");x.beginPath();x.moveTo(c,c*.1);x.lineTo(c,W-c*.1);x.moveTo(c*.1,c);x.lineTo(W-c*.1,c);x.stroke();
+  x.fillStyle=col("--ink");x.textAlign="center";x.fillText("N",c,26);
+  list.forEach(o=>{const d=dist(m.lat,m.lng,o.lat,o.lng),b=bear(m.lat,m.lng,o.lat,o.lng)*Math.PI/180,r=d/max*c*.9;
+    const px=c+Math.sin(b)*r,py=c-Math.cos(b)*r;
+    x.fillStyle=o.team==="Hunter"?col("--hunt"):col("--run");x.globalAlpha=Date.now()-o.t>300000?.4:1;
+    (o.trail||[]).forEach((q,i)=>{const f=o.team==="Runner"&&me.team==="Hunter"&&scan<Date.now()?fuzz(q):q,b2=bear(m.lat,m.lng,f.lat,f.lng)*Math.PI/180,r2=dist(m.lat,m.lng,f.lat,f.lng)/max*c*.9;x.globalAlpha=.15*(i+1);x.beginPath();x.arc(c+Math.sin(b2)*r2,c-Math.cos(b2)*r2,8,0,7);x.fill()});x.globalAlpha=1;
+    if(o.fz){x.globalAlpha=.25;x.beginPath();x.arc(px,py,Math.max(18,50/max*c*.9),0,7);x.fill();x.globalAlpha=1}
+    x.beginPath();x.arc(px,py,13,0,7);x.fill();if(Date.now()-o.t<60000){const k=performance.now()%1200/1200;x.strokeStyle=x.fillStyle;x.lineWidth=3;x.globalAlpha=1-k;x.beginPath();x.arc(px,py,13+k*18,0,7);x.stroke()}x.globalAlpha=1;x.fillStyle=col("--ink");x.textAlign="center";x.fillText(o.name.slice(0,10),px,py-20)});
+  x.fillStyle=col("--acc");x.beginPath();x.arc(c,c,12,0,7);x.fill();x.fillStyle=col("--ink");x.fillText("You",c,c+34);
+}
+</script>
+</body>
+</html>
